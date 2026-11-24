@@ -72,8 +72,9 @@ def gpu_usage():
         except (ValueError, IndexError):
             pass
     out = _run(["powershell", "-NoProfile", "-Command",
-                "(Get-Counter '\\GPU Engine(*engtype_3D)\\Utilization Percentage' -ErrorAction Stop)"
-                ".CounterSamples | Measure-Object CookedValue -Sum | Select -Expand Sum"], 10)
+                "$s = (Get-Counter '\\GPU Engine(*)\\Utilization Percentage' -ErrorAction Stop).CounterSamples; "
+                "($s | Group-Object { ($_.InstanceName -split 'engtype_')[1] } | ForEach-Object "
+                "{ ($_.Group | Measure-Object CookedValue -Sum).Sum } | Measure-Object -Maximum).Maximum"], 10)
     try:
         return min(100.0, float(out.strip()))
     except ValueError:
