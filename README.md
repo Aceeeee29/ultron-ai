@@ -35,7 +35,7 @@ villain Ultron. See the [disclaimer](#disclaimer).
 ## Quick start
 
 ```bat
-git clone https://github.com/<you>/ultron-ai.git
+git clone https://github.com/Aceeeee29/ultron-ai.git
 cd ultron-ai
 setup.bat
 ULTRON.bat
