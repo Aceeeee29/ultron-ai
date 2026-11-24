@@ -1,0 +1,9 @@
+textual>=8.0
+rich>=14.0
+ollama>=0.6
+pillow>=11.0
+numpy>=2.0
+psutil>=6.0
+sounddevice>=0.5
+edge-tts>=6.1
+miniaudio>=1.59

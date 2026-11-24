@@ -1,0 +1,20 @@
+# environments and caches
+.venv/
+__pycache__/
+*.pyc
+.idea/
+
+# personal data: chats, memories, reminders live here. Never commit.
+data/
+*.db
+config_local.py
+workspace/
+
+# big downloads: fetched by fetch_assets.py (setup.bat runs it)
+piper/
+whisper/
+*.part
+
+# build output and scratch
+dist/
+voice_samples/
