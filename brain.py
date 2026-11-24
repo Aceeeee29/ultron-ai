@@ -30,6 +30,8 @@ class Brain:
         self.conv_id = None          # created lazily on the first saved message
         self.history = []
         self.system = {}
+        self.cancelled = False
+        self._http = None
 
         last = memory.last_conversation_id() if config.RESUME_LAST else None
         if not (last and self.resume(last)):
@@ -125,12 +127,23 @@ class Brain:
         except Exception:
             pass
 
+    def cancel(self) -> None:
+        """Stop the reply being written, at once: even before the first word, by dropping the connection."""
+        self.cancelled = True
+        http = self._http
+        if http is not None:
+            try:
+                http._client.close()                 # makes the blocked read fail, so stream() ends right away
+            except Exception:
+                pass
+
     def stream(self, user_text: str):
         """Yields ('thinking'|'answer'|'tool', text). Saves the exchange on success.
 
         With tools enabled the model may ask for a tool; we run it and let the model
         continue, up to MAX_TOOL_ROUNDS times, then it must answer.
         """
+        self.cancelled = False
         messages = (self.history + [{"role": "user", "content": user_text}])[-config.MAX_MESSAGES:]
         working = [self.system] + example_messages(self.personality) + messages
         user_idx = len(working) - 1            # includes tool traffic; not saved to history
@@ -173,10 +186,13 @@ class Brain:
             for round_no in range(config.MAX_TOOL_ROUNDS + 1):
                 use_tools = config.TOOLS and round_no < config.MAX_TOOL_ROUNDS
                 calls, text = [], ""
-                for chunk in self.client.chat(
+                client = self._http = ollama.Client(host=config.OLLAMA_HOST)     # one connection per request
+                for chunk in client.chat(
                         model=config.MODEL, messages=working, stream=True, think=config.THINKING,
                         keep_alive=config.KEEP_ALIVE, options=options,
                         tools=agent.SPECS if use_tools else None):
+                    if self.cancelled:
+                        break
                     msg = chunk.message
                     if getattr(msg, "thinking", None):
                         yield ("thinking", msg.thinking)
@@ -186,7 +202,7 @@ class Brain:
                         yield ("answer", msg.content)
                     if getattr(msg, "tool_calls", None):
                         calls.extend(msg.tool_calls)
-                if not calls:
+                if not calls or self.cancelled:
                     break
                 working.append({"role": "assistant", "content": text, "tool_calls": calls})
                 for c in calls:
@@ -197,7 +213,15 @@ class Brain:
                         self.refresh_system()
                     working.append({"role": "tool", "tool_name": name, "content": result})
         except Exception as e:
-            raise BrainError(str(e)) from e
+            if not self.cancelled:                              # a dropped connection after cancel() is expected
+                raise BrainError(str(e)) from e
+
+        if self.cancelled:                                  # interrupted: keep what was said, nothing more
+            if answer.strip():
+                answer = answer.rstrip() + " ..."
+                self.history = messages + [{"role": "assistant", "content": answer}]
+                self._save(user_text, answer)
+            return
 
         if not answer.strip():
             raise BrainError("The model returned an empty reply.")

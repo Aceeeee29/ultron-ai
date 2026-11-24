@@ -148,7 +148,7 @@ class AssistantApp(App):
         ("ctrl+h", "history", "History"),
         ("f2", "talk", "Talk"),
         ("f1", "help", "Help"),
-        ("escape", "focus_input", "Focus input"),
+        ("escape", "focus_input", "Stop"),
         ("ctrl+q", "quit", "Quit"),
         ("up", "hist_prev", ""),
         ("down", "hist_next", ""),
@@ -189,6 +189,8 @@ class AssistantApp(App):
         self.mood = "idle"
         self.busy = False
         self.waiting = False
+        self.asking = False              # a reply is being written
+        self.next_text = None            # what you typed while he was still talking
         self.wait_label = "processing"
         self.listening = False
         self.handsfree = False
@@ -320,6 +322,14 @@ class AssistantApp(App):
         if not text:
             return
         if self.busy:
+            if self.asking and not text.startswith("/"):        # cut him off and send this instead
+                event.input.value = ""
+                if not self.cmd_history or self.cmd_history[-1] != text:
+                    self.cmd_history.append(text)
+                self.hist_pos = len(self.cmd_history)
+                self.next_text = text
+                self.interrupt()
+                return
             self.notify(f"{config.NAME} is still working…", timeout=1.5)
             return
         event.input.value = ""
@@ -356,6 +366,7 @@ class AssistantApp(App):
     def send_to_model(self, text: str) -> None:
         self.cancel_listening()
         self.busy = True
+        self.asking = True
         self.write_message("user", text)
         self.ask(text)
 
@@ -533,7 +544,7 @@ class AssistantApp(App):
             ui(self.finish_error, str(e))
             return
         self.voice.finish()
-        ui(self.finish, buf)
+        ui(self.finish, buf, self.brain.cancelled)
         sound.blip(880, 60)
 
     def begin_wait(self) -> None:
@@ -542,12 +553,30 @@ class AssistantApp(App):
         self.waiting = True
         self.set_mood("thinking")
 
-    def finish(self, reply: str) -> None:
+    def interrupt(self) -> None:
+        """Stop his voice and the reply being written, right now."""
+        self.voice.stop()
+        if self.asking:
+            self.brain.cancel()
+        self.voice_done()
+
+    def _run_next(self) -> None:
+        """Send what you typed while he was talking, as soon as he has stopped."""
+        text, self.next_text = self.next_text, None
+        if text:
+            self.set_timer(0.05, lambda: self.input.post_message(Input.Submitted(self.input, text)))
+
+    def finish(self, reply: str, interrupted: bool = False) -> None:
         self.waiting = False
         self.live_w.update("")
         self.task_label = None
-        self.write_message("assistant", reply)
+        if reply.strip():
+            self.write_message("assistant", reply.rstrip() + (" ..." if interrupted else ""))
+        elif interrupted:
+            self.chat.write(Text("(stopped)", style="dim"))
         self.busy = False
+        self.asking = False
+        self._run_next()
         # the face keeps "talking" while the voice is still playing
         self.set_mood("speaking" if self.voice.speaking else "idle")
 
@@ -615,12 +644,14 @@ class AssistantApp(App):
 
     def finish_error(self, msg: str) -> None:
         self.task_label = None
+        self.asking = False
         self.waiting = False
         self.live_w.update("")
         self.chat.write(Text(f"[error] {msg}", style="bold red"))
         self.set_mood("error")
         self.set_timer(2.5, lambda: self.set_mood("idle"))
         self.busy = False
+        self._run_next()
 
     # ---- things that happen on their own: reminders and the watchdog ----
     def say_aside(self, text: str, speak: bool = True) -> None:
@@ -699,10 +730,13 @@ class AssistantApp(App):
         self.write_result("help", commands.HELP)
 
     def action_focus_input(self) -> None:
+        """Esc: stop talking and stop the reply being written, then get ready for the next message."""
         self.cancel_listening()
-        self.voice.stop()
-        self.voice_done()
+        self.next_text = None
+        self.interrupt()
         self.input.focus()
+
+    action_stop = action_focus_input
 
     def action_hist_prev(self) -> None:
         if self.cmd_history and self.hist_pos > 0:
