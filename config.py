@@ -101,6 +101,12 @@ RECALL_MIN_SCORE = 0.20  # relevance needed (raise it for fewer, surer recalls)
 AUTO_SUMMARY = True      # summarise finished conversations for long-term memory
 AUTO_REMINDERS = True    # understand "remind me in 10 minutes to ..." / "set a timer for 5 minutes" directly
 
+# --- Learning (facts about you and corrections, picked up from finished chats; see learn.py) ---
+AUTO_LEARN = True
+LEARN_MAX_PER_CHAT = 5           # new items kept per kind from one conversation
+LEARN_MAX_STORED = 60            # oldest are dropped beyond this
+LEARN_MAX_IN_PROMPT = 10         # learned facts placed in the system prompt
+
 # --- Watchdog (read-only checks, reported in character) ---
 WATCHDOG = True
 WATCHDOG_INTERVAL = 30           # seconds between checks

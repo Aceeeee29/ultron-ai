@@ -26,6 +26,7 @@ assist, analyze and anticipate. It addresses you as "sir". See the [disclaimer](
 | **Voice out** | The online Microsoft *Christopher* voice pitched down 18 Hz by default (AEGIS is set up with *Ryan*, a British baritone), falling back to offline [Piper](https://github.com/rhasspy/piper) when you are offline. Two styles: `cinematic` (metal "chassis" effects) and `natural`. Speech starts after the first sentence while the rest is still being written. |
 | **Voice in** | Press **F2** and talk, or `/listen on` for hands-free. Offline recognition with [whisper.cpp](https://github.com/ggml-org/whisper.cpp). |
 | **Memory** | Saved chats (Ctrl+H), preferences, automatic summaries of finished chats, and recall of relevant old conversations. |
+| **Learning** | When a chat ends, the model keeps lasting facts about you and mistakes you corrected (not credentials, links or orders). Facts go into its prompt, corrections come back when a similar question appears. `/learned` lists them, `/unlearn` removes them, `/learn` runs it now, `AUTO_LEARN = False` turns it off. The model's weights never change. |
 | **Reminders** | "remind me in 20 minutes to check the oven", "set a timer for 5 minutes". Spoken when due, kept across restarts. |
 | **Watchdog** | Background, read-only checks: CPU/RAM/disk/battery, new ports opened to the network, Defender or firewall switched off. |
 | **Tools** | System, network and security checks; your own approved scripts; local document search (`docs/`); web lookups. |

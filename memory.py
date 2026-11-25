@@ -36,6 +36,17 @@ CREATE TABLE IF NOT EXISTS reminders (
     done       INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS learned (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind       TEXT NOT NULL,              -- 'fact' (about the user) or 'correction' (a mistake to avoid)
+    text       TEXT NOT NULL,
+    conv_id    INTEGER,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS learn_done (
+    conv_id   INTEGER PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE,
+    msg_count INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS preferences (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -199,6 +210,39 @@ class Memory:
         if rid is None:
             return self._write("UPDATE reminders SET done = 1 WHERE done = 0").rowcount
         return self._write("UPDATE reminders SET done = 1 WHERE id = ? AND done = 0", (rid,)).rowcount
+
+    # ---- learned: facts and corrections picked up automatically (see learn.py) ----
+    def add_learned(self, kind: str, text: str, conv_id=None) -> int:
+        return self._write("INSERT INTO learned (kind, text, conv_id, created_at) VALUES (?, ?, ?, ?)",
+                           (kind, text, conv_id, _now())).lastrowid
+
+    def list_learned(self, kind=None):
+        if kind:
+            return self._read("SELECT id, kind, text, created_at FROM learned WHERE kind = ? ORDER BY id", (kind,))
+        return self._read("SELECT id, kind, text, created_at FROM learned ORDER BY id")
+
+    def del_learned(self, lid=None) -> int:
+        if lid is None:
+            return self._write("DELETE FROM learned").rowcount
+        return self._write("DELETE FROM learned WHERE id = ?", (lid,)).rowcount
+
+    def trim_learned(self, kind: str, keep: int) -> None:
+        self._write("DELETE FROM learned WHERE kind = ? AND id NOT IN "
+                    "(SELECT id FROM learned WHERE kind = ? ORDER BY id DESC LIMIT ?)", (kind, kind, keep))
+
+    def mark_learned_from(self, conv_id: int, msg_count: int) -> None:
+        self._write("INSERT INTO learn_done (conv_id, msg_count) VALUES (?, ?) "
+                    "ON CONFLICT(conv_id) DO UPDATE SET msg_count = excluded.msg_count", (conv_id, msg_count))
+
+    def conversations_to_learn(self, min_msgs: int = 4, limit: int = 2, exclude=None):
+        return self._read(
+            "SELECT c.id, COUNT(m.id) AS n FROM conversations c "
+            "JOIN messages m ON m.conv_id = c.id LEFT JOIN learn_done d ON d.conv_id = c.id "
+            "WHERE (? IS NULL OR c.id != ?) GROUP BY c.id "
+            "HAVING n >= ? AND (MAX(d.msg_count) IS NULL OR MAX(d.msg_count) < n - 1) "
+            "ORDER BY c.updated_at DESC LIMIT ?",
+            (exclude, exclude, min_msgs, limit),
+        )
 
     # ---- preferences ----
     def set_pref(self, key: str, value: str) -> None:

@@ -17,6 +17,8 @@ HELP = """Commands:
   /pref <key> <value>   remember something about you (e.g. /pref name Christian)
   /prefs                list your preferences
   /forget <key>         remove a preference
+  /learned              what I have picked up about you, and the corrections I keep
+  /learn                learn from this conversation now     /unlearn <id|all>  forget an item
 
 System (Phase 4):
   /sys                  CPU, RAM, GPU, disk and top processes
@@ -26,7 +28,7 @@ System (Phase 4):
   /sec [tool]           local security tools (ports, scan, hash, defender...)
 
   /voice [on|off|test]  spoken replies (see /voice)
-  /face [orb|head]      switch his face (energy core / robot head)
+  /face [hud|orb|head]  switch the face (HUD rings / energy core / robot head)
   /listen [on|off]      voice input: F2 = push-to-talk, /listen on = hands-free
   /docs [keywords]      list or search your ./docs folder
   /memory [words]       what I remember: summaries of past chats, or search them
@@ -40,11 +42,11 @@ System (Phase 4):
 Keys: Up/Down = input history, Tab = accept suggestion, Ctrl+N = new chat"""
 
 # commands that touch the OS: the UI runs these off the main thread
-TOOL_COMMANDS = {"sys", "script", "ps", "net", "sec"}
+TOOL_COMMANDS = {"sys", "script", "ps", "net", "sec", "learn"}
 
 SUGGESTIONS = (
-    ["/help", "/new", "/history", "/search ", "/persona ", "/pref ", "/prefs", "/forget ", "/resume ",
-     "/face", "/face orb", "/face head", "/docs ", "/memory", "/remind in 10 minutes ", "/timer 5 minutes", "/reminders", "/cancel ",
+    ["/help", "/new", "/history", "/search ", "/persona ", "/pref ", "/prefs", "/forget ", "/learned", "/learn", "/unlearn ", "/resume ",
+     "/face", "/face hud", "/face orb", "/face head", "/docs ", "/memory", "/remind in 10 minutes ", "/timer 5 minutes", "/reminders", "/cancel ",
      "/watchdog", "/watchdog on", "/watchdog off", "/apps", "/permissions", "/permissions 1", "/permissions 2", "/permissions 3", "/open ", "/volume ", "/volume up", "/volume down",
      "/mute", "/media play", "/media next", "/media prev", "/listen", "/listen on", "/listen off", "/voice", "/voice on", "/voice off", "/voice test", "/voice list", "/voice stop",
      "/sys", "/script ", "/ps ", "/net", "/net ping ", "/net dns ", "/net route ", "/sec ",
@@ -248,5 +250,36 @@ def handle(raw: str, brain):
             brain.refresh_system()
             return f"Forgot '{arg.lower()}'.", False
         return f"No preference named '{arg}'.", False
+
+    if cmd == "learned":
+        rows = mem.list_learned()
+        if not rows:
+            return "Nothing learned yet. I pick things up when a conversation ends, or run /learn.", False
+        out = []
+        for title, kind in (("About you", "fact"), ("Corrections I keep", "correction")):
+            items = [r for r in rows if r["kind"] == kind]
+            if items:
+                out.append(title + ":\n" + "\n".join(f"  #{r['id']}  {r['text']}" for r in items))
+        return "\n\n".join(out) + "\n\nRemove one with /unlearn <id>, everything with /unlearn all.", False
+
+    if cmd == "unlearn":
+        if arg.lower() == "all":
+            n = mem.del_learned()
+        elif arg.isdigit():
+            n = mem.del_learned(int(arg))
+        else:
+            return "Usage: /unlearn <id>   or   /unlearn all   (ids are shown by /learned)", False
+        brain.refresh_system()
+        return (f"Forgot {n} learned item(s)." if n else f"No learned item #{arg}."), False
+
+    if cmd == "learn":
+        if not config.AUTO_LEARN:
+            return "Learning is switched off (AUTO_LEARN in config).", False
+        if not brain.conv_id:
+            return "Nothing to learn from yet: talk to me first.", False
+        res = brain.learn()
+        if res is None:
+            return "I could not reach the model to learn from this chat.", False
+        return f"Picked up {res[0]} new fact(s) and {res[1]} correction(s). See /learned.", False
 
     return f"Unknown command: /{cmd}. Try /help.", False

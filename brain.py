@@ -4,6 +4,7 @@ import threading
 import ollama
 
 import agent
+import learn
 import pc
 import recall
 import reminders
@@ -41,7 +42,8 @@ class Brain:
     def refresh_system(self) -> None:
         self.system = {
             "role": "system",
-            "content": build_system_prompt(self.personality, self.memory.get_prefs()),
+            "content": build_system_prompt(self.personality, self.memory.get_prefs(),
+                                           learn.facts_block(self.memory) if config.AUTO_LEARN else ""),
         }
 
     def new_chat(self) -> None:
@@ -85,7 +87,21 @@ class Brain:
     def _summarize_later(self, conv_id) -> None:
         """Summarise a conversation we are leaving, in the background."""
         if config.AUTO_SUMMARY and conv_id and self.memory.message_count(conv_id) >= 4:
-            threading.Thread(target=self.summarize, args=(conv_id,), daemon=True).start()
+            threading.Thread(target=self._consolidate, args=(conv_id,), daemon=True).start()
+
+    def _consolidate(self, conv_id: int) -> None:
+        self.summarize(conv_id)
+        self.learn(conv_id)
+
+    def learn(self, conv_id=None):
+        """Pick up facts and corrections from a conversation. Returns (facts, corrections) or None."""
+        conv_id = conv_id or self.conv_id
+        if not (config.AUTO_LEARN and conv_id):
+            return None
+        res = learn.extract(self.client, self.memory, conv_id)
+        if res and any(res):
+            self.refresh_system()
+        return res
 
     def summarize(self, conv_id: int):
         msgs = self.memory.load_messages(conv_id, limit=40)
@@ -114,6 +130,9 @@ class Brain:
             return
         for row in self.memory.conversations_to_summarize(limit=limit, exclude=self.conv_id):
             self.summarize(row["id"])
+        if config.AUTO_LEARN:
+            for row in self.memory.conversations_to_learn(limit=limit, exclude=self.conv_id):
+                self.learn(row["id"])
 
     def warm(self) -> None:
         """Load the model and pre-read the system prompt, so the first real message is fast."""
@@ -176,6 +195,12 @@ class Brain:
                     working[user_idx] = {"role": "user", "content": (
                         user_text + "\n\n[Notes from earlier conversations, for your reference only. Use them if "
                         "they help; never quote them or mention this note.]\n" + notes)}
+            if config.AUTO_LEARN and not (rem or pcs):          # mistakes the user has corrected before
+                fixes = learn.relevant_corrections(self.memory, user_text)
+                if fixes:
+                    working[user_idx] = {"role": "user", "content": (
+                        working[user_idx]["content"] + "\n\n[Corrections the user gave you earlier on similar "
+                        "topics. Apply them; never mention this note.]\n" + fixes)}
             query = None if (rem or pcs) else agent.auto_search_query(user_text)
             if query:                                   # look it up first, then let the model answer from it
                 yield ("tool", agent.LABELS["web_search"])
