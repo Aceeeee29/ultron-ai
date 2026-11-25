@@ -1,4 +1,5 @@
 """The only module that talks to Ollama. Also owns the live conversation state."""
+import json
 import threading
 
 import ollama
@@ -156,6 +157,20 @@ class Brain:
             except Exception:
                 pass
 
+    @staticmethod
+    def _fit_context(working: list, first_history: int, user_idx: int) -> None:
+        """Drop the oldest chat turns until the prompt leaves room for the reply. If the prompt fills the
+        context window the model is stopped mid-sentence, so old history is what gives way, never the answer."""
+        budget = config.NUM_CTX - config.NUM_PREDICT - 250
+        fixed = len(json.dumps(agent.SPECS, default=str)) if config.TOOLS else 0
+
+        def est() -> float:                            # rough: about 3.2 characters per token (on the cautious side)
+            return (fixed + sum(len(m.get("content") or "") for m in working)) / 3.2
+
+        while est() > budget and first_history < user_idx:
+            del working[first_history]
+            user_idx -= 1
+
     def stream(self, user_text: str):
         """Yields ('thinking'|'answer'|'tool', text). Saves the exchange on success.
 
@@ -164,7 +179,8 @@ class Brain:
         """
         self.cancelled = False
         messages = (self.history + [{"role": "user", "content": user_text}])[-config.MAX_MESSAGES:]
-        working = [self.system] + example_messages(self.personality) + messages
+        examples = example_messages(self.personality)
+        working = [self.system] + examples + messages
         user_idx = len(working) - 1            # includes tool traffic; not saved to history
         answer = ""
         options = {"num_ctx": config.NUM_CTX, "num_predict": config.NUM_PREDICT,
@@ -208,6 +224,7 @@ class Brain:
                     {"function": {"name": "web_search", "arguments": {"query": query}}}]})
                 working.append({"role": "tool", "tool_name": "web_search",
                                 "content": agent.run("web_search", {"query": query}, self.memory)})
+            self._fit_context(working, 1 + len(examples), user_idx)
             for round_no in range(config.MAX_TOOL_ROUNDS + 1):
                 use_tools = config.TOOLS and round_no < config.MAX_TOOL_ROUNDS
                 calls, text = [], ""

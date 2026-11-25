@@ -1,6 +1,6 @@
 ﻿OLLAMA_HOST = "http://localhost:11434"
 MODEL = "qwen3.5:9b"   # standard Qwen3.5 9B (about 6.6 GB, fits an 8 GB GPU)
-NUM_CTX = 4096          # context window (smaller = less VRAM, a little faster)
+NUM_CTX = 8192          # context window: the prompt alone is ~3k tokens (rules, tools, examples), so 4096 cut replies short
 THINKING = False        # Qwen3 reasoning mode; off = faster, snappier
 MAX_MESSAGES = 20       # history sent to the model (besides the system prompt)
 
