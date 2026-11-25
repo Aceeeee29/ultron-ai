@@ -82,10 +82,10 @@ STT_MAX_SECONDS = 25
 # --- Intelligence ---
 TOOLS = True             # let AEGIS call its approved tools himself (see agent.py)
 MAX_TOOL_ROUNDS = 3
-TEMPERATURE = 0.85
+TEMPERATURE = 0.7
 TOP_P = 0.9
-REPEAT_PENALTY = 1.18
-REPEAT_LAST_N = 512        # how far back repetition is penalised
+REPEAT_PENALTY = 1.05      # keep this low: a high value makes Qwen3.5 avoid ever reusing a word and ramble into word salad
+REPEAT_LAST_N = 128        # how far back repetition is penalised
 
 # --- Web search (the only feature that needs internet) ---
 WEB_SEARCH = True
