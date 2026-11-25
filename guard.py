@@ -23,7 +23,7 @@ BLOCKED_EXT = {".exe", ".dll", ".bat", ".cmd", ".com", ".ps1", ".psm1", ".vbs", 
                ".wsh", ".msi", ".msp", ".reg", ".scr", ".lnk", ".sys", ".hta", ".jar", ".cpl", ".inf",
                ".appx", ".msix", ".pif", ".gadget"}
 SENSITIVE_NAMES = {".env", "id_rsa", "id_ed25519", "known_hosts", "credentials", "credentials.json",
-                   "secrets.json", "config_local.py", "zola.db", "ultron.db", "api_keys.json"}
+                   "secrets.json", "config_local.py", "zola.db", "ultron.db", "aegis.db", "api_keys.json"}
 SENSITIVE_EXT = {".pem", ".key", ".pfx", ".p12", ".kdbx", ".ppk", ".sqlite"}
 
 _INFO = re.compile(r"^(?:what|what's|whats|how|why|who|when|where|which|explain|describe|tell me (?:about|what|how)|"
@@ -59,7 +59,7 @@ _VERBS = re.compile(r"\b(?:change|modify|toggle|disable|enable|turn (?:on|off)|s
 def refusal(text: str):
     """Why this request is forbidden, or None. Questions about these topics are fine; orders are not."""
     t = " ".join(text.lower().split())
-    t = re.sub(r"^(?:hey |ok |okay |so )?(?:zola|ultron)[, ]+", "", t)
+    t = re.sub(r"^(?:hey |ok |okay |so )?(?:zola|ultron|aegis)[, ]+", "", t)
     t = re.sub(r"^(?:please |can you |could you |would you |will you |i want you to |i want to )+", "", t)
     if not t or t.startswith("/") or len(t.split()) > 35 or _INFO.match(t):
         return None

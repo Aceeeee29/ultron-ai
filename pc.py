@@ -218,7 +218,7 @@ _NO = re.compile(r"^(?:no|nope|nah|cancel|don'?t|do not|stop|never ?mind|negativ
 
 def _norm(text: str) -> str:
     t = " ".join(text.strip().lower().split()).rstrip(".!?, ")
-    t = re.sub(r"^(?:hey |ok |okay |so )?(?:zola|ultron)[, ]+", "", t)
+    t = re.sub(r"^(?:hey |ok |okay |so )?(?:zola|ultron|aegis)[, ]+", "", t)
     t = re.sub(r"^(?:please |can you |could you |would you |will you |i want you to |i want to |let's |lets )+", "", t)
     return re.sub(r"(?: please| for me| now| thanks| thank you)+$", "", t).strip()
 
@@ -236,7 +236,7 @@ _FILE_MKDIR = re.compile(r"(?:create|make)(?: me)? (?:a |an )?(?:new )?folder (?
 def _norm_keep(text: str) -> str:
     """Like _norm but keeps the capitalisation (file names matter)."""
     t = " ".join(text.strip().split()).rstrip(".!?, ")
-    t = re.sub(r"^(?:hey |ok |okay |so )?(?:zola|ultron)[, ]+", "", t, flags=re.I)
+    t = re.sub(r"^(?:hey |ok |okay |so )?(?:zola|ultron|aegis)[, ]+", "", t, flags=re.I)
     t = re.sub(r"^(?:(?:please|can you|could you|would you|will you|i want you to|i want to|let's|lets) )+", "", t, flags=re.I)
     return re.sub(r"(?: please| for me| now| thanks| thank you)+$", "", t, flags=re.I).strip()
 

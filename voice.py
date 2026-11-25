@@ -146,9 +146,9 @@ def list_voices() -> list:
 _SAPI_PS = r"""
 Add-Type -AssemblyName System.Speech
 $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$n = $env:ULTRON_VOICE
+$n = $env:AEGIS_VOICE
 if ($n) { try { $s.SelectVoice($n) } catch {} }
-$s.Volume = [int]$env:ULTRON_VOL
+$s.Volume = [int]$env:AEGIS_VOL
 $s.SpeakSsml([Console]::In.ReadToEnd())
 """
 
@@ -170,7 +170,7 @@ class Voice:
         self._textq = None
         self._buf = ""
         self._edge_down_until = 0.0
-        self._tmp = tempfile.mkdtemp(prefix="ultron_voice_")
+        self._tmp = tempfile.mkdtemp(prefix="aegis_voice_")
 
     # ---- public ----
     @property
@@ -272,8 +272,8 @@ class Voice:
         text = _clean(" ".join(parts))
         if not text or not self._alive(gen):
             return
-        env = {**os.environ, "ULTRON_VOICE": config.VOICE_NAME if not config.VOICE_NAME.startswith("piper:") else "",
-               "ULTRON_VOL": str(config.VOICE_VOLUME)}
+        env = {**os.environ, "AEGIS_VOICE": config.VOICE_NAME if not config.VOICE_NAME.startswith("piper:") else "",
+               "AEGIS_VOL": str(config.VOICE_VOLUME)}
         p = subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", _SAPI_PS],
                              stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              env=env, creationflags=NOWINDOW)

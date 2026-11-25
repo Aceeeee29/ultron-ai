@@ -23,23 +23,23 @@ LINES = {
             "Do pardon the interruption. {detail}",
         ],
     },
-    "ultron": {
+    "aegis": {
         "reminder": [
-            "Human. You asked me to remind you: {text}. Memory is such a fragile thing in your species.",
-            "A reminder, as requested... {text}. I would hate for you to forget something so important.",
-            "Excuse me. You wanted to be told: {text}.",
+            "Sir, you asked me to remind you: {text}. Consider it done.",
+            "A reminder, as requested, sir: {text}.",
+            "Pardon the interruption, sir. You wished to be told: {text}.",
         ],
         "timer": [
-            "Your timer has finished, Human. Time passes... it always does.",
-            "The time you set has run out. How quickly it goes, for you.",
+            "Your timer has elapsed, sir.",
+            "The time you set has run out, sir. As scheduled.",
         ],
         "missed": [
-            "While I was dormant, Human, you missed a reminder: {text}. Do try to keep up.",
+            "Sir, while I was offline you missed a reminder: {text}.",
         ],
         "alert": [
-            "Human... {detail} I would not ignore that.",
-            "A small observation. {detail} Do try to keep up.",
-            "You may want to look at this. {detail}",
+            "Sir, something warrants your attention. {detail}",
+            "A small observation, sir. {detail} I would not ignore it.",
+            "Pardon the interruption, sir. {detail}",
         ],
     },
 }

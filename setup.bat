@@ -1,8 +1,8 @@
 @echo off
-title ULTRON setup
+title AEGIS setup
 cd /d "%~dp0"
 echo.
-echo  === ULTRON one-time setup ===
+echo  === AEGIS one-time setup ===
 echo.
 
 where py >nul 2>nul
@@ -17,7 +17,7 @@ if not exist ".venv\Scripts\python.exe" (
   py -3 -m venv .venv || (echo Could not create the environment. & pause & exit /b 1)
 )
 
-echo Installing ULTRON libraries (needs internet)...
+echo Installing AEGIS libraries (needs internet)...
 ".venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
 ".venv\Scripts\python.exe" -m pip install --quiet -r requirements.txt || (echo Install failed. & pause & exit /b 1)
 copy /y requirements.txt ".venv\requirements.stamp" >nul
@@ -34,8 +34,8 @@ if errorlevel 1 (
 )
 
 echo Downloading the AI model (about 5 GB, only the first time)...
-ollama pull huihui_ai/qwen3-abliterated:8b
+ollama pull qwen3.5:9b
 
 echo.
-echo  Done! Start ULTRON with ULTRON.bat
+echo  Done! Start AEGIS with AEGIS.bat
 pause

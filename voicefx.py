@@ -1,4 +1,4 @@
-"""Subtle 'old mechanical computer' processing for Ultron's voice (numpy only).
+"""Subtle 'old mechanical computer' processing for AEGIS's voice (numpy only).
 
 Layers, all kept light so the human voice stays audible:
   pitch/formant lift   - resample slightly up (thinner, more nasal)

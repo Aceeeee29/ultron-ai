@@ -1,7 +1,7 @@
 """Build the zips you send to friends (never includes personal data).
 
-  python make_share.py            full package  -> dist/ULTRON-share.zip   (first install, ~200 MB)
-  python make_share.py --update   code only     -> dist/ULTRON-update.zip  (updates, ~1 MB)
+  python make_share.py            full package  -> dist/AEGIS-share.zip   (first install, ~200 MB)
+  python make_share.py --update   code only     -> dist/AEGIS-update.zip  (updates, ~1 MB)
 
 An update zip is unzipped over an existing install. It never touches the friend's data/ (chats,
 memories), config_local.py (their settings), docs/, scripts/ or the voice engines.
@@ -14,7 +14,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 UPDATE = "--update" in sys.argv
-OUT = os.path.join(ROOT, "dist", "ULTRON-update.zip" if UPDATE else "ULTRON-share.zip")
+OUT = os.path.join(ROOT, "dist", "AEGIS-update.zip" if UPDATE else "AEGIS-share.zip")
 SKIP_DIRS = {".venv", ".idea", "__pycache__", "data", "dist", ".git"}
 SKIP_FILES = {"make_share.py", "cli.py", "face_data.py", "img2face.py", "config_local.py"}
 UPDATE_ONLY = {".py", ".bat", ".txt", ".webp"}      # what an update may contain
@@ -40,11 +40,11 @@ def main():
                 if UPDATE and (os.path.dirname(rel) not in UPDATE_DIRS
                                or os.path.splitext(f)[1].lower() not in UPDATE_ONLY):
                     continue
-                z.write(p, os.path.join("ULTRON", rel))
+                z.write(p, os.path.join("AEGIS", rel))
                 n += 1
                 size += os.path.getsize(p)
         if not UPDATE:
-            z.writestr("ULTRON/data/.keep", "")
+            z.writestr("AEGIS/data/.keep", "")
     print(f"{n} files, {size / 2**20:.0f} MB -> {OUT} ({os.path.getsize(OUT) / 2**20:.0f} MB zipped)")
 
 

@@ -31,7 +31,7 @@ def available() -> bool:
 
 
 def _transcribe(samples: np.ndarray) -> str:
-    path = os.path.join(tempfile.gettempdir(), f"ultron_stt_{os.getpid()}.wav")
+    path = os.path.join(tempfile.gettempdir(), f"aegis_stt_{os.getpid()}.wav")
     with wave.open(path, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
         w.writeframes(samples.astype(np.int16).tobytes())

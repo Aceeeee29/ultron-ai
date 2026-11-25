@@ -1,19 +1,19 @@
-OLLAMA_HOST = "http://localhost:11434"
-MODEL = "huihui_ai/qwen3-abliterated:8b"   # uncensored (abliterated) Qwen3
+﻿OLLAMA_HOST = "http://localhost:11434"
+MODEL = "qwen3.5:9b"   # standard Qwen3.5 9B (about 6.6 GB, fits an 8 GB GPU)
 NUM_CTX = 4096          # context window (smaller = less VRAM, a little faster)
 THINKING = False        # Qwen3 reasoning mode; off = faster, snappier
 MAX_MESSAGES = 20       # history sent to the model (besides the system prompt)
 
-NAME = "ULTRON"
-OPERATOR_TITLE = "Human"
+NAME = "AEGIS"
+OPERATOR_TITLE = "sir"
 
 SOUND = False           # optional beeps (Windows only)
 FACE_INTERVAL = 0.1     # seconds per animation frame
-FACE_STYLE = "head"        # "head" (robot head) or "orb" (energy core); /face switches live
+FACE_STYLE = "orb"        # "head" (robot head) or "orb" (energy core); /face switches live
 
 # --- Phase 3 ---
-DB_PATH = "data/ultron.db"
-DEFAULT_PERSONALITY = "ultron"
+DB_PATH = "data/aegis.db"
+DEFAULT_PERSONALITY = "aegis"
 RESUME_LAST = True      # reopen the most recent conversation on startup
 REPLAY_MESSAGES = 6     # how many past messages to show when resuming
 # --- Voice (Windows built-in text-to-speech) ---
@@ -27,7 +27,7 @@ VOICE_PAUSE = 0.55                       # Piper: seconds of silence between sen
 VOICE_PITCH_LIFT = 0.93               # >1 = higher, thinner, more nasal (1.0 = off)
 VOICE_FX = 0.15                          # "old computer" processing, 0 = clean, 1 = strong
 
-# --- Ultron voice shaping (smooth, low, sardonic baritone; deliberate drawl) ---
+# --- AEGIS voice shaping (smooth, low, sardonic baritone; deliberate drawl) ---
 VOICE_NASAL = 0.0        # 1.0 = thin nasal bump (Zola); 0 = none
 VOICE_BOOM_CUT = 0.0     # 1.0 = trim low boom; 0 = keep the full baritone
 VOICE_WARMTH = 0.30      # chest resonance boost around 180 Hz
@@ -62,7 +62,7 @@ VOICE_WARP_SUB = 0.8         # sub-octave underlay level, relative to the voice'
 VOICE_WARP_DRIVE = 1.3       # tanh saturation drive (mechanical rasp)
 
 # Online Microsoft Edge neural voice (what the reference project uses). Needs internet, sends the
-# spoken text to Microsoft's speech service; offline or on any error Ultron falls back to Piper.
+# spoken text to Microsoft's speech service; offline or on any error AEGIS falls back to Piper.
 VOICE_EDGE_PITCH = "-18Hz"       # pitch shift applied by the service (deeper)
 VOICE_EDGE_RATE = -4             # percent; negative = slower, more deliberate
 VOICE_EDGE_TIMEOUT = 8           # seconds before giving up on the service
@@ -80,7 +80,7 @@ STT_SILENCE = 0.9        # seconds of quiet that end your sentence
 STT_MAX_SECONDS = 25
 
 # --- Intelligence ---
-TOOLS = True             # let Ultron call his approved tools himself (see agent.py)
+TOOLS = True             # let AEGIS call its approved tools himself (see agent.py)
 MAX_TOOL_ROUNDS = 3
 TEMPERATURE = 0.85
 TOP_P = 0.9

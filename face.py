@@ -1,9 +1,9 @@
-"""Ultron's face, drawn from real images with Braille dots (2x4 dots per terminal cell).
+"""AEGIS face, drawn from real images with Braille dots (2x4 dots per terminal cell).
 
 Two styles (config.FACE_STYLE, or /face in the app):
-  orb   assets/ultron_orb.webp   a blue energy core. Idle: slow breathing. Thinking: it spins and
+  orb   assets/aegis_orb.webp   a blue energy core. Idle: slow breathing. Thinking: radar sweep and flowing rings,
                                  crackles. Speaking: it pulsates with the voice.
-  head  assets/ultron_head.png   the robot's head, built the same way as Zola's face (image -> dots).
+  head  assets/aegis_head.png   the robot's head, built the same way as Zola's face (image -> dots).
                                  Speaking: the jaw drops and the red eyes and accents pulse.
 
 Needs a terminal with truecolor and Braille glyphs (Windows Terminal is fine).
@@ -22,9 +22,9 @@ import config
 COLS, ROWS = 56, 27                 # terminal cells
 W, H = COLS * 2, ROWS * 4           # dots
 HERE = os.path.dirname(os.path.abspath(__file__))
-ORB_SRC = os.path.join(HERE, "assets", "ultron_orb.webp")
-HEAD_SRC = os.path.join(HERE, "assets", "ultron_head.png")
-STYLES = ("orb", "head")
+ORB_SRC = os.path.join(HERE, "assets", "aegis_orb.webp")
+HEAD_SRC = os.path.join(HERE, "assets", "aegis_head.png")
+STYLES = ("hud", "orb", "head")
 
 STATUS = {"idle": "DORMANT", "thinking": "CALCULATING", "listening": "LISTENING",
           "speaking": "SPEAKING", "error": "CORRUPTED"}
@@ -32,6 +32,8 @@ MOODS = tuple(STATUS)
 
 # colour of the lit dots per mood (the brightest levels wash toward white)
 BASE = {
+    "hud":  {"idle": (30, 170, 255), "thinking": (70, 225, 255), "speaking": (50, 200, 255),
+             "listening": (255, 176, 0), "error": (255, 70, 60)},
     "orb":  {"idle": (45, 150, 255), "thinking": (110, 215, 255), "speaking": (70, 190, 255),
              "listening": (255, 176, 0), "error": (255, 70, 60)},
     "head": {"idle": (178, 190, 206), "thinking": (150, 205, 255), "speaking": (206, 216, 230),
@@ -112,7 +114,9 @@ _cache = {}
 
 def _data(style):
     if style not in _cache:
-        if style == "orb":
+        if style == "hud":
+            _cache[style] = {}
+        elif style == "orb":
             _cache[style] = {"v": _load_orb()}
         else:
             v, red = _load_head()
@@ -120,8 +124,8 @@ def _data(style):
     return _cache[style]
 
 
-_state = {"style": config.FACE_STYLE if getattr(config, "FACE_STYLE", "head") in STYLES else "head",
-          "env": 0.0, "env_t": 0.0, "jaw": 0, "jaw_t": 0}
+_state = {"style": config.FACE_STYLE if getattr(config, "FACE_STYLE", "hud") in STYLES else "hud",
+          "env": 0.0, "env_t": 0.0, "jaw": 0, "jaw_t": 0, "rot": [0.0] * 4, "orot": [0.0] * 4}
 
 
 def style() -> str:
@@ -169,27 +173,127 @@ def _envelope(mood: str, tick: int) -> float:
 
 
 # ---------------------------------------------------------------- orb
+_DX, _DY = XX - W / 2, YY - H / 2
+RAD = np.hypot(_DX, _DY) / (min(W, H) / 2)          # 0 at the centre, ~1 at the rim
+THETA = np.arctan2(_DY, _DX)
+
+
+def _sweep(tick, speed, width):
+    """A bright wedge that circles the core like a radar arm. Only brightness moves, never the picture."""
+    d = (THETA - tick * speed + math.pi) % (2 * math.pi) - math.pi      # signed angle behind the arm
+    return np.exp(-np.clip(-d, 0, None) / width) * (d <= 0)             # sharp leading edge, soft tail
+
+
+def _ripple(tick, speed, count=2.0, inward=False):
+    """Rings of light travelling outward (or inward) through the core."""
+    t = tick * speed
+    return 0.5 + 0.5 * np.cos((RAD * count - (-t if inward else t)) * 2 * math.pi)
+
+
 def _orb_field(mood, tick, env):
+    """The plasma ball, kept circular: three concentric layers turn at different speeds (blended
+    smoothly), everything is masked to a disc, and a thin rim ring turns around it."""
     v = _data("orb")["v"]
-    if mood == "thinking":
-        ang, zoom, bright = tick * 0.16, 1.0 + 0.02 * math.sin(tick * 0.5), 1.0
-    elif mood == "speaking":
-        ang, zoom, bright = tick * 0.025, 1.0 + 0.10 * env, 0.80 + 0.55 * env
+    spd = {"idle": 1.0, "thinking": 7.0, "speaking": 2.0, "listening": 0.6, "error": 0.0}[mood]
+    rot = _state["orot"]
+    for i, sp in enumerate((0.030, -0.018, 0.010)):          # inner, middle, outer layer
+        rot[i] += sp * spd
+    rot[3] += 0.014 * (3.0 if mood == "thinking" else 1.0)     # rim ring
+
+    if mood == "speaking":
+        zoom, mod = 1.0 + 0.07 * env, 0.75 + 0.55 * env
+    elif mood == "thinking":
+        zoom, mod = 1.0 + 0.015 * math.sin(tick * 0.4), 0.85 + 0.35 * _sweep(tick, 0.22, 0.9)
     elif mood == "listening":
-        ang, zoom, bright = math.sin(tick * 0.08) * 0.05, 1.0 + 0.05 * env, 0.9 + 0.2 * env
+        zoom, mod = 1.0 + 0.03 * env, 0.85 + 0.2 * env
     elif mood == "error":
-        ang, zoom, bright = random.uniform(-0.2, 0.2), 1.0 + random.uniform(-0.05, 0.05), random.choice((0.5, 1.2))
-    else:                                                                    # idle: slow breathing
-        ang, zoom, bright = tick * 0.008, 1.0 + 0.02 * math.sin(tick * 0.09), 0.88 + 0.1 * math.sin(tick * 0.09)
-    cx, cy = W / 2, H / 2
-    dx, dy = XX - cx, YY - cy
-    c, s = math.cos(ang), math.sin(ang)
-    sx = cx + (dx * c - dy * s) / zoom
-    sy = cy + (dx * s + dy * c) / zoom
-    ix, iy = sx.astype(int), sy.astype(int)
-    ok = (ix >= 0) & (ix < W) & (iy >= 0) & (iy < H)
-    out = np.where(ok, v[np.clip(iy, 0, H - 1), np.clip(ix, 0, W - 1)], 0.0)
-    return np.clip(out * bright, 0, 1)
+        zoom, mod = 1.0 + random.uniform(-0.04, 0.04), random.choice((0.4, 1.2))
+    else:
+        zoom, mod = 1.0 + 0.02 * math.sin(tick * 0.09), 0.88 + 0.10 * math.sin(tick * 0.09)
+
+    wa = np.clip((0.45 - RAD) / 0.2, 0, 1)
+    wc = np.clip((RAD - 0.60) / 0.2, 0, 1)
+    weights = (wa, np.clip(1 - wa - wc, 0, 1), wc)
+    out = np.zeros((H, W))
+    for ang, w in zip(rot[:3], weights):
+        c, s_ = math.cos(ang), math.sin(ang)
+        sx = (W / 2 + (_DX * c - _DY * s_) / zoom).astype(int)
+        sy = (H / 2 + (_DX * s_ + _DY * c) / zoom).astype(int)
+        ok = (sx >= 0) & (sx < W) & (sy >= 0) & (sy < H)
+        out += w * np.where(ok, v[np.clip(sy, 0, H - 1), np.clip(sx, 0, W - 1)], 0.0)
+
+    disc = np.clip((0.93 - RAD) / 0.14, 0, 1)                      # soft round edge: no corners, no flat sides
+    f = np.clip(out * mod, 0, 1) * disc
+    rim = np.zeros((H, W))
+    _put(rim, 0.975 * RP, 1.6, _arcs(rot[3], [(0.0, 2.2), (2.45, 1.4), (4.1, 1.9), (6.1, 0.18)]), 0.9)
+    return np.clip(np.maximum(f, rim * (0.7 + 0.3 * mod)), 0, 1)
+
+
+# ---------------------------------------------------------------- hud (drawn in code, crisp rings)
+TAU = 2 * math.pi
+RP = min(W, H) / 2                                   # radius in dots
+DOTR = RAD * RP                                      # every dot's distance from the centre, in dots
+
+
+def _band(r0, width):
+    """Soft-edged ring of the given width (dots) at radius r0 (dots) -> (core 0..1, glow 0..1)."""
+    d = np.abs(DOTR - r0)
+    return np.clip(width / 2 + 0.7 - d, 0, 1), 0.28 * np.clip(1 - d / (width + 3), 0, 1)
+
+
+def _arcs(rot, segs):
+    a = (THETA - rot) % TAU
+    m = np.zeros((H, W), bool)
+    for start, length in segs:
+        m |= (a >= start) & (a < start + length)
+    return m
+
+
+def _dashes(rot, n, duty):
+    return (((THETA - rot) % TAU) / (TAU / n)) % 1 < duty
+
+
+def _put(f, r0, width, mask, level):
+    core, glow = _band(r0, width)
+    shape = np.maximum(core, glow) if mask is None else np.maximum(core, glow) * mask
+    np.maximum(f, shape * level, out=f)
+
+
+def _hud_field(mood, tick, env):
+    rot = _state["rot"]
+    mult = {"idle": 1.0, "thinking": 5.0, "speaking": 1.8, "listening": 0.5, "error": 0.0}[mood]
+    for i, sp in enumerate((0.022, -0.038, 0.032, 0.016)):
+        rot[i] += sp * mult
+    pulse = 1.6 * env if mood == "speaking" else 0.0           # the outer ring swells with the voice
+    f = np.zeros((H, W))
+
+    _put(f, 0.985 * RP, 1.0, _dashes(-rot[1], 72, 0.45), 0.45)                         # fine outer tick ring
+    _put(f, 0.93 * RP + pulse, 4.2, _arcs(rot[0], [(0.0, 2.7), (2.95, 1.8), (4.95, 0.9), (5.95, 0.25)]), 1.0)
+    _put(f, 0.80 * RP, 1.6, _dashes(rot[1], 40, 0.55), 0.8)                              # dashed ring
+    _put(f, 0.68 * RP, 3.6, _arcs(rot[2], [(0.2, 1.7), (2.2, 2.3), (4.8, 1.2)]), 0.95)   # broken ring
+    _put(f, 0.57 * RP, 2.2, None, 0.70)                                                  # full ring
+
+    # wheel: eight spokes and short ticks between them, turning together
+    rim = (DOTR > 0.31 * RP) & (DOTR < 0.55 * RP)
+    ang = (THETA - rot[3]) % (TAU / 8)
+    spoke = np.minimum(ang, TAU / 8 - ang) * DOTR < 1.2                                  # <= ~2.4 dots wide
+    f = np.maximum(f, np.where(rim & spoke, 0.9, 0.0))
+    tang = (THETA - rot[3] + TAU / 16) % (TAU / 8)
+    tick_ = np.abs(tang - TAU / 16) * DOTR < 0.7
+    f = np.maximum(f, np.where((DOTR > 0.37 * RP) & (DOTR < 0.47 * RP) & tick_, 0.85, 0.0))
+    _put(f, 0.27 * RP, 2.6, None, 1.0)                                                   # hub ring
+
+    if mood == "thinking":
+        bright = 0.65 + 0.5 * _sweep(tick, 0.22, 0.9)
+    elif mood == "speaking":
+        bright = 0.75 + 0.5 * env
+    elif mood == "listening":
+        bright = 0.80 + 0.20 * math.sin(tick * 0.35)
+    elif mood == "error":
+        bright = random.choice((0.3, 1.1))
+    else:
+        bright = 0.9 + 0.1 * math.sin(tick * 0.09)
+    return np.clip(f * bright, 0, 1)
 
 
 # ---------------------------------------------------------------- head
@@ -238,7 +342,11 @@ def render(mood: str = "idle", tick: int = 0, blink: bool = False, offset: int =
     sty = _state["style"]
     env = _envelope(mood, tick)
     red = None
-    if sty == "orb":
+    if sty == "hud":
+        field = _hud_field(mood, tick, env)
+        bits = field > 0.45                                                                # crisp lines; glow is dithered
+        bits |= (field > 0.05) & (field <= 0.45) & (field * 1.6 > THR)
+    elif sty == "orb":
         field = _orb_field(mood, tick, env)
         noise = np.random.random((H, W)) * 0.22 - 0.11                     # crackling shimmer
         bits = np.clip(field * 1.2, 0, 1) > np.clip(THR + noise, 0, 1)

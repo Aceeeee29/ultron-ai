@@ -1,4 +1,4 @@
-"""Tools Ultron may call by himself (Ollama tool calling).
+"""Tools AEGIS may call by himself (Ollama tool calling).
 
 Deliberately limited: read-only system checks, the named PowerShell commands from
 tools.PS_COMMANDS, memory and document lookup. No arbitrary commands, no scripts,
@@ -172,7 +172,7 @@ _LOOKUP = re.compile(
     r"trailer|update on|updates on|price of|how much is)\b", re.I)
 _LOCAL = re.compile(r"\b(my|this|our)\s+(pc|computer|system|network|ram|cpu|gpu|disk|files?|docs?|documents?)\b", re.I)
 _FILLER = re.compile(
-    r"^(hey |hi |ok |okay )?(ultron[,]? )?(do you know( about| of)?|have you heard of|tell me about|"
+    r"^(hey |hi |ok |okay )?((?:aegis|ultron)[,]? )?(do you know( about| of)?|have you heard of|tell me about|"
     r"what do you know about|what about|how about|can you tell me about|what'?s the latest on)\s+", re.I)
 
 
@@ -183,5 +183,5 @@ def auto_search_query(text: str):
     if not _LOOKUP.search(text) or _LOCAL.search(text):
         return None
     q = _FILLER.sub("", text.strip()).strip(" ?!.\"'")
-    q = re.sub(r"^ultron[,]?\s+", "", q, flags=re.I)
+    q = re.sub(r"^(?:aegis|ultron)[,]?\s+", "", q, flags=re.I)
     return q[:120] if len(q) >= 3 else None

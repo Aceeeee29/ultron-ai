@@ -1,20 +1,19 @@
-# ULTRON
+# AEGIS
 
-A local AI assistant for Windows with a robotic face, a deep voice and an attitude.
-ULTRON runs an **uncensored** language model on your own PC through [Ollama](https://ollama.com), shows an
+A local personal AI assistant for Windows with an animated HUD face, a composed voice and a dry wit.
+AEGIS runs a language model on your own PC through [Ollama](https://ollama.com), shows an
 animated face made of Braille dots in your terminal, speaks with a pitched-down metallic voice, listens,
 remembers you, watches your PC, and can open apps and handle files, always asking first and never
 touching the dangerous parts.
 
-The personality is a fan-made, charismatic, sardonic, philosophical machine intellect inspired by the
-villain Ultron. See the [disclaimer](#disclaimer).
+The default personality, AEGIS, is composed, analytical and quietly sarcastic: an intelligence designed to
+assist, analyze and anticipate. It addresses you as "sir". See the [disclaimer](#disclaimer).
 
 > **Windows 10 / 11 only.** Needs [Ollama](https://ollama.com/download) and Python 3.11 or newer.
 
-> **About the model.** ULTRON defaults to `huihui_ai/qwen3-abliterated:8b`, a community version of Qwen3
-> with its refusal behaviour removed. It will go along with requests a standard model would decline, and it
-> can be confidently wrong. The PC-safety rules below do **not** depend on the model, but you should still
-> read what it asks before you say yes. Prefer the standard model? Set `MODEL = "qwen3:8b"` in `config_local.py`.
+> **About the model.** AEGIS defaults to `qwen3.5:9b` (about 6.6 GB, fits an 8 GB GPU). Local models can be
+> confidently wrong. The PC-safety rules below do **not** depend on the model, but you should still read what
+> it asks before you say yes. Want something lighter? Set `MODEL = "qwen3:8b"` in `config_local.py`.
 
 ---
 
@@ -23,8 +22,8 @@ villain Ultron. See the [disclaimer](#disclaimer).
 | | |
 |---|---|
 | **Chat** | Local model, no account and no cloud needed for the core. |
-| **Face** | Two looks, switch with `/face`: the robot **head** (jaw moves when he speaks, eyes pulse) or a blue energy **orb** that pulsates with his voice. Moods: idle, thinking, listening, speaking, error. A status line shows what he is doing. |
-| **Voice out** | The online Microsoft *Christopher* voice pitched down 18 Hz by default, falling back to offline [Piper](https://github.com/rhasspy/piper) when you are offline. Two styles: `cinematic` (metal "chassis" effects) and `natural`. Speech starts after the first sentence while the rest is still being written. |
+| **Face** | Three looks, switch with `/face`: a **hud** of rotating rings drawn in code, a blue energy **orb**, or the robot **head**. Moods: idle, thinking, listening, speaking, error. A status line shows what it is doing. |
+| **Voice out** | The online Microsoft *Christopher* voice pitched down 18 Hz by default (AEGIS is set up with *Ryan*, a British baritone), falling back to offline [Piper](https://github.com/rhasspy/piper) when you are offline. Two styles: `cinematic` (metal "chassis" effects) and `natural`. Speech starts after the first sentence while the rest is still being written. |
 | **Voice in** | Press **F2** and talk, or `/listen on` for hands-free. Offline recognition with [whisper.cpp](https://github.com/ggml-org/whisper.cpp). |
 | **Memory** | Saved chats (Ctrl+H), preferences, automatic summaries of finished chats, and recall of relevant old conversations. |
 | **Reminders** | "remind me in 20 minutes to check the oven", "set a timer for 5 minutes". Spoken when due, kept across restarts. |
@@ -36,14 +35,14 @@ villain Ultron. See the [disclaimer](#disclaimer).
 
 ```bat
 git clone https://github.com/Aceeeee29/ultron-ai.git
-cd ultron-ai
+cd ultron-ai          :: the repository keeps its original name
 setup.bat
-ULTRON.bat
+AEGIS.bat
 ```
 
 `setup.bat` creates a private Python environment, installs the libraries, downloads the speech engines and
 voice model from their official sources (about 300 MB, hash-checked), and pulls the AI model with Ollama
-(about 5 GB). Run it once. After that, `ULTRON.bat` starts the app in Windows Terminal, which draws the
+(about 6.6 GB). Run it once. After that, `AEGIS.bat` starts the app in Windows Terminal, which draws the
 face best. A GPU helps but is not required.
 
 Manual setup:
@@ -52,7 +51,7 @@ Manual setup:
 py -3 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python fetch_assets.py
-ollama pull huihui_ai/qwen3-abliterated:8b
+ollama pull qwen3.5:9b
 .venv\Scripts\python main.py
 ```
 
@@ -60,7 +59,7 @@ ollama pull huihui_ai/qwen3-abliterated:8b
 
 Just talk or type. Things to try:
 
-* `open steam` (he asks "shall I?", you say yes)
+* `open steam` (it asks "shall I?", you say yes)
 * `volume 40`, `mute`, `next song`
 * `remind me in 10 minutes to stretch`
 * `is my firewall on?` / `what is using my memory?`
@@ -74,7 +73,7 @@ Just talk or type. Things to try:
 | Area | Commands |
 |---|---|
 | Chats and memory | `/new` `/history` `/resume <id>` `/search <words>` `/memory [words]` `/pref <key> <value>` `/prefs` `/forget <key>` |
-| Look and voice | `/face [orb\|head]` `/voice [on\|off\|test\|list\|stop\|style natural\|cinematic\|<name>]` `/listen [on\|off]` |
+| Look and voice | `/face [hud\|orb\|head]` `/voice [on\|off\|test\|list\|stop\|style natural\|cinematic\|<name>]` `/listen [on\|off]` |
 | System | `/sys` `/net [ping\|dns\|route]` `/sec [ports\|scan\|hash\|defender\|firewall\|startup]` `/ps [name]` `/script [name]` `/watchdog [on\|off]` |
 | Time | `/remind <when> <what>` `/timer <duration>` `/reminders` `/cancel <id\|all>` |
 | PC | `/apps [filter]` `/open <app>` `/volume` `/mute` `/media` `/permissions [1\|2\|3]` |
@@ -91,7 +90,7 @@ Just talk or type. Things to try:
 
 ## Safety and permissions
 
-ULTRON can act on your PC, so the limits are enforced **in code** (`guard.py`, `pcx.py`), not by the model's
+AEGIS can act on your PC, so the limits are enforced **in code** (`guard.py`, `pcx.py`), not by the model's
 good behaviour. Neither the AI nor your wording can switch them off.
 
 * **Asks first.** Opening an app, creating, copying, moving, renaming or deleting files, closing apps,
@@ -103,7 +102,7 @@ good behaviour. Neither the AI nor your wording can switch them off.
   files (`.exe .bat .ps1 .reg ...`). System, admin and shell apps are never opened.
 * **Permission levels** (`/permissions 1|2|3`): 1 apps, volume and media; **2 (default)** plus files and PC
   actions, each asking first; 3 lets routine actions run without asking while destructive ones still ask.
-  Because the default model is uncensored, **keep level 2**.
+  **Keep level 2** unless you have a reason to change it.
 
 This is a hobby project. It reduces risk; it cannot promise there are no mistakes.
 
@@ -122,10 +121,10 @@ Chats, memories, reminders and preferences are stored locally in `data/` and are
 Settings live in `config.py`. Put your changes in **`config_local.py`** (git-ignored):
 
 ```python
-MODEL = "qwen3:8b"                 # the standard, censored model
+MODEL = "qwen3:8b"                 # a lighter model
 VOICE_NAME = "piper:en_US-ryan-high"
 VOICE_STYLE = "natural"
-FACE_STYLE = "orb"
+FACE_STYLE = "hud"                 # hud, orb or head
 BRAVE_API_KEY = "..."              # optional, for fresher web results
 PC_LEVEL = 2
 ```
@@ -135,12 +134,12 @@ PC_LEVEL = 2
 ```
 main.py          start the app                    ui.py        terminal interface (Textual)
 brain.py         model, memory and tool loop      agent.py     tools the AI can call
-face.py          the Braille face                 personality.py / lines.py   who he is
+face.py          the Braille face                 personality.py / lines.py   who it is
 voice.py voicefx.py stt.py        speaking and listening
 memory.py recall.py reminders.py watchdog.py      memory, reminders, background checks
 pc.py pcx.py guard.py             PC control and its hard limits
 tools.py web.py docs.py           system tools, web lookup, document search
-fetch_assets.py  setup.bat  ULTRON.bat  make_share.py
+fetch_assets.py  setup.bat  AEGIS.bat  make_share.py
 ```
 
 ## Troubleshooting
@@ -152,8 +151,7 @@ fetch_assets.py  setup.bat  ULTRON.bat  make_share.py
 
 ## Credits and third-party licenses
 
-Built on: [Ollama](https://github.com/ollama/ollama) (MIT), the Qwen3 model family (Apache-2.0) and the
-community `huihui_ai/qwen3-abliterated` variant, [Piper](https://github.com/rhasspy/piper) (MIT; each voice has
+Built on: [Ollama](https://github.com/ollama/ollama) (MIT), the Qwen model family (Apache-2.0), [Piper](https://github.com/rhasspy/piper) (MIT; each voice has
 its own model card), [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT) and OpenAI Whisper weights (MIT),
 [Textual](https://github.com/Textualize/textual) and [Rich](https://github.com/Textualize/rich) (MIT),
 [edge-tts](https://github.com/rany2/edge-tts) (LGPL-3.0), plus Pillow, NumPy, psutil, sounddevice and miniaudio.
@@ -165,7 +163,7 @@ The code is released under the [MIT License](LICENSE).
 
 ## Disclaimer
 
-ULTRON is an independent fan project. It is not affiliated with, endorsed by, or connected to Marvel, Disney
-or any rights holder. "Ultron" and related names and imagery belong to their owners. The images in `assets/`
+AEGIS is an independent personal project, and its `orb` and `head` faces are fan-made. It is not affiliated with, endorsed by, or connected to Marvel, Disney
+or any rights holder. "Ultron" and related names and imagery (the `orb` and `head` images) belong to their owners. The images in `assets/`
 are from Marvel content, included for personal, non-commercial use and **not** covered by the MIT license.
 If you fork this repository publicly, replace them with your own artwork. The author makes no warranty; see the license.

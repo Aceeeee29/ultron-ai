@@ -169,7 +169,7 @@ def handle(raw: str, brain):
             files = docs.list_files()
             if not files:
                 return "No documents yet. Add .txt/.md/.py/.json files to:\n  " + docs.DOCS_DIR, False
-            lines = ["Documents Ultron can search (/docs <keywords>, or just ask him):"]
+            lines = ["Documents AEGIS can search (/docs <keywords>, or just ask him):"]
             return "\n".join(lines + [f"  {f}" for f in files]), False
         return docs.search(arg), False
 

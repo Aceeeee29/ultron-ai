@@ -1,4 +1,4 @@
-"""Local document search. Drop text files into ./docs and Ultron can search them.
+"""Local document search. Drop text files into ./docs and AEGIS can search them.
 
 Plain keyword scoring over paragraph chunks: no embeddings, no downloads.
 Supported: .txt .md .py .json .csv .log .ini .yaml .yml .toml .html

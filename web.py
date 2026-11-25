@@ -1,4 +1,4 @@
-"""Web lookup for Ultron through official, key-optional APIs.
+"""Web lookup for AEGIS through official, key-optional APIs.
 
   * Wikipedia API  - always available, no account. Great for facts, films, games, people.
   * Brave Search   - used automatically when a key is set (config.BRAVE_API_KEY or the
@@ -17,7 +17,7 @@ import urllib.request
 
 import config
 
-UA = "ULTRON-local-assistant/1.0 (personal desktop assistant)"
+UA = "AEGIS-local-assistant/1.0 (personal desktop assistant)"
 OFFLINE = "Web search failed: no internet connection (or the search service is unreachable)."
 
 
