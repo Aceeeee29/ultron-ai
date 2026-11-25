@@ -190,15 +190,17 @@ def _ripple(tick, speed, count=2.0, inward=False):
     return 0.5 + 0.5 * np.cos((RAD * count - (-t if inward else t)) * 2 * math.pi)
 
 
+ORB_SCALE = 1.3                      # >1 = bigger orb (the soft disc edge stays at the panel edge)
+
+
 def _orb_field(mood, tick, env):
     """The plasma ball, kept circular: three concentric layers turn at different speeds (blended
-    smoothly), everything is masked to a disc, and a thin rim ring turns around it."""
+    smoothly) and everything is masked to a soft disc. ORB_SCALE enlarges it inside the panel."""
     v = _data("orb")["v"]
     spd = {"idle": 1.0, "thinking": 7.0, "speaking": 2.0, "listening": 0.6, "error": 0.0}[mood]
     rot = _state["orot"]
     for i, sp in enumerate((0.030, -0.018, 0.010)):          # inner, middle, outer layer
         rot[i] += sp * spd
-    rot[3] += 0.014 * (3.0 if mood == "thinking" else 1.0)     # rim ring
 
     if mood == "speaking":
         zoom, mod = 1.0 + 0.07 * env, 0.75 + 0.55 * env
@@ -211,6 +213,7 @@ def _orb_field(mood, tick, env):
     else:
         zoom, mod = 1.0 + 0.02 * math.sin(tick * 0.09), 0.88 + 0.10 * math.sin(tick * 0.09)
 
+    zoom *= ORB_SCALE
     wa = np.clip((0.45 - RAD) / 0.2, 0, 1)
     wc = np.clip((RAD - 0.60) / 0.2, 0, 1)
     weights = (wa, np.clip(1 - wa - wc, 0, 1), wc)
@@ -222,11 +225,8 @@ def _orb_field(mood, tick, env):
         ok = (sx >= 0) & (sx < W) & (sy >= 0) & (sy < H)
         out += w * np.where(ok, v[np.clip(sy, 0, H - 1), np.clip(sx, 0, W - 1)], 0.0)
 
-    disc = np.clip((0.93 - RAD) / 0.14, 0, 1)                      # soft round edge: no corners, no flat sides
-    f = np.clip(out * mod, 0, 1) * disc
-    rim = np.zeros((H, W))
-    _put(rim, 0.975 * RP, 1.6, _arcs(rot[3], [(0.0, 2.2), (2.45, 1.4), (4.1, 1.9), (6.1, 0.18)]), 0.9)
-    return np.clip(np.maximum(f, rim * (0.7 + 0.3 * mod)), 0, 1)
+    disc = np.clip((1.0 - RAD) / 0.12, 0, 1)                       # soft round edge: no corners, no flat sides
+    return np.clip(out * mod, 0, 1) * disc
 
 
 # ---------------------------------------------------------------- hud (drawn in code, crisp rings)
